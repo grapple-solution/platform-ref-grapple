@@ -32,6 +32,13 @@ spec:
                 replicaCount:
                   type: integer
                   description: Number of replicas.
+                chart:
+                  type: object
+                  description: Helm chart options.
+                  properties:
+                    version:
+                      type: string
+                      description: gragent chart version; defaults to the version set in the composition.
                 image:
                   type: object
                   description: Image options.
