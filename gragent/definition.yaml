@@ -4,13 +4,17 @@ metadata:
   name: compositegrappleagents.grsf.grpl.io
 spec:
   defaultCompositeDeletePolicy: Foreground
+  claimNames:
+    kind: GrappleAgent
+    plural: grappleagents
+    shortNames:
+    - gragent
+    - gragents
   group: grsf.grpl.io
   names:
     kind: CompositeGrappleAgent
     plural: compositegrappleagents
     shortNames:
-    - gragent
-    - gragents
     - xgragent
     - xgragents
   versions:
@@ -27,7 +31,7 @@ spec:
               properties:
                 name:
                   type: string
-                  description: Name of the gragent.
+                  description: Name of the gragent, used for its Helm release. Defaults to the name of the composite. Ignored when created through a claim.
                 replicaCount:
                   type: integer
                   description: Number of replicas.

@@ -47,19 +47,20 @@ spec:
               namespace: null
         name: resource-0
         patches:
+        # The later patch wins: claimRef (claim-made) over spec (direct composite) over the composite's own name.
         - fromFieldPath: spec.writeConnectionSecretToRef.namespace
-          policy:
-            fromFieldPath: Required
+          toFieldPath: spec.forProvider.namespace
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.claimRef.namespace
           toFieldPath: spec.forProvider.namespace
           type: FromCompositeFieldPath
         - fromFieldPath: spec.writeConnectionSecretToRef.namespace
-          policy:
-            fromFieldPath: Required
           toFieldPath: spec.writeConnectionSecretToRef.namespace
           type: FromCompositeFieldPath
-        - fromFieldPath: spec.name
-          policy:
-            fromFieldPath: Required
+        - fromFieldPath: spec.claimRef.namespace
+          toFieldPath: spec.writeConnectionSecretToRef.namespace
+          type: FromCompositeFieldPath
+        - fromFieldPath: metadata.name
           toFieldPath: spec.writeConnectionSecretToRef.name
           transforms:
           - string:
@@ -68,8 +69,22 @@ spec:
             type: string
           type: FromCompositeFieldPath
         - fromFieldPath: spec.name
-          policy:
-            fromFieldPath: Required
+          toFieldPath: spec.writeConnectionSecretToRef.name
+          transforms:
+          - string:
+              fmt: "%s-gragent-secret"
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.claimRef.name
+          toFieldPath: spec.writeConnectionSecretToRef.name
+          transforms:
+          - string:
+              fmt: "%s-gragent-secret"
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: metadata.name
           toFieldPath: metadata.annotations[crossplane.io/external-name]
           transforms:
           - string:
@@ -78,8 +93,22 @@ spec:
             type: string
           type: FromCompositeFieldPath
         - fromFieldPath: spec.name
-          policy:
-            fromFieldPath: Required
+          toFieldPath: metadata.annotations[crossplane.io/external-name]
+          transforms:
+          - string:
+              fmt: '%s-gragent'
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.claimRef.name
+          toFieldPath: metadata.annotations[crossplane.io/external-name]
+          transforms:
+          - string:
+              fmt: '%s-gragent'
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: metadata.name
           toFieldPath: spec.forProvider.values.name
           transforms:
           - string:
@@ -88,8 +117,28 @@ spec:
             type: string
           type: FromCompositeFieldPath
         - fromFieldPath: spec.name
-          policy:
-            fromFieldPath: Required
+          toFieldPath: spec.forProvider.values.name
+          transforms:
+          - string:
+              fmt: '%s-gragent'
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.claimRef.name
+          toFieldPath: spec.forProvider.values.name
+          transforms:
+          - string:
+              fmt: '%s-gragent'
+              type: Format
+            type: string
+          type: FromCompositeFieldPath
+        - fromFieldPath: metadata.name
+          toFieldPath: spec.forProvider.values.config.name
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.name
+          toFieldPath: spec.forProvider.values.config.name
+          type: FromCompositeFieldPath
+        - fromFieldPath: spec.claimRef.name
           toFieldPath: spec.forProvider.values.config.name
           type: FromCompositeFieldPath
         - fromFieldPath: spec.replicaCount

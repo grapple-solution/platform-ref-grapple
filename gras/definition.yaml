@@ -4,10 +4,9 @@ metadata:
   name: compositegrappleapplicationsets.grsf.grpl.io
 spec:
   defaultCompositeDeletePolicy: Foreground
-  group: grsf.grpl.io
-  names:
-    kind: CompositeGrappleApplicationSet
-    plural: compositegrappleapplicationsets
+  claimNames:
+    kind: GrappleApplicationSet
+    plural: grappleapplicationsets
     shortNames:
     - as
     - applicationset
@@ -20,6 +19,11 @@ spec:
     - grapplicationsets
     - grplapplicationsets
     - grappleapplicationsets
+  group: grsf.grpl.io
+  names:
+    kind: CompositeGrappleApplicationSet
+    plural: compositegrappleapplicationsets
+    shortNames:
     - xas
     - xapplicationset
     - xgras
