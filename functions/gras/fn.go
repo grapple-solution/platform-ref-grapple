@@ -53,32 +53,25 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequ
 	}
 
 	// Define defaults from GRAS spec
-	parentName, _ := spec["name"].(string)
-	if parentName == "" {
-		parentName = xr.Resource.GetName()
-	}
-	parentNamespace := ""
-	if writeSecret, ok := spec["writeConnectionSecretToRef"].(map[string]interface{}); ok {
-		parentNamespace, _ = writeSecret["namespace"].(string)
-	} else if ns, ok := spec["namespace"].(string); ok && ns != "" {
-		parentNamespace = ns
-	} else if parentClaimRef, ok := spec["claimRef"].(map[string]interface{}); ok {
-		parentNamespace, _ = parentClaimRef["namespace"].(string)
+	parent := getParent(xr.Resource.GetName(), spec)
+	if parent.namespace == "" {
+		response.Fatal(rsp, errors.New("cannot determine the target namespace: set spec.writeConnectionSecretToRef.namespace"))
+		return rsp, nil
 	}
 
 	// Use configurable asname pattern if missing from spec
 	asname, _ := spec["asname"].(string)
 	if asname == "" && in.AsnameNamingScheme != "" {
 		res, err := f.renderTemplate(in.AsnameNamingScheme, map[string]string{
-			"parent": parentName,
+			"parent": parent.name,
 		})
 		if err == nil {
 			asname = res
 		}
 	}
-	// Fallback to parentName if no scheme is provided (as a safety measure)
+	// Fallback to the parent name if no scheme is provided (as a safety measure)
 	// if asname == "" {
-	// 	asname = parentName
+	// 	asname = parent.name
 	// }
 
 	grasDefaults := map[string]interface{}{
@@ -121,19 +114,10 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequ
 			// Apply defaults
 			applyDefaults(grapiSpec, grasDefaults)
 
-			childName := name
-			if name != parentName && !strings.HasPrefix(name, parentName+"-") {
-				childName = fmt.Sprintf("%s-%s", parentName, name)
-			}
+			childName := parent.childName(name)
 			grapiMap[name] = childName // Store for gruims
 
-			grapiSpec["name"] = childName
-			if parentNamespace != "" {
-				grapiSpec["writeConnectionSecretToRef"] = map[string]interface{}{
-					"namespace": parentNamespace,
-					"name":      fmt.Sprintf("%s-grapi-secret", childName),
-				}
-			}
+			parent.setChildIdentity(grapiSpec, "GrappleApi", childName, "grapi")
 
 			// Create CompositeGrappleApi resource
 			res := &composed.Unstructured{
@@ -173,10 +157,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequ
 			// Apply defaults
 			applyDefaults(gruimSpec, grasDefaults)
 
-			childName := name
-			if name != parentName && !strings.HasPrefix(name, parentName+"-") {
-				childName = fmt.Sprintf("%s-%s", parentName, name)
-			}
+			childName := parent.childName(name)
 
 			// Use configurable mapi pattern if provided
 			// mapi := fmt.Sprintf("%s-grapi-mapi", asname)
@@ -190,13 +171,7 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequ
 				}
 			}
 			gruimSpec["mapi"] = mapi
-			gruimSpec["name"] = childName
-			if parentNamespace != "" {
-				gruimSpec["writeConnectionSecretToRef"] = map[string]interface{}{
-					"namespace": parentNamespace,
-					"name":      fmt.Sprintf("%s-gruim-secret", childName),
-				}
-			}
+			parent.setChildIdentity(gruimSpec, "GrappleUiModule", childName, "gruim")
 
 			// Create CompositeGrappleUiModule resource
 			res := &composed.Unstructured{
@@ -226,6 +201,65 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1beta1.RunFunctionRequ
 	}
 
 	return rsp, nil
+}
+
+// parentRef identifies the application set the children belong to.
+type parentRef struct {
+	name      string
+	namespace string
+	// claimed is true when the application set was created through a claim.
+	claimed bool
+}
+
+// getParent resolves name and namespace of the application set. The claim comes
+// first: the composite of a claim has a random suffix, and using that name would
+// rename the children of every application that already exists.
+func getParent(xrName string, spec map[string]interface{}) parentRef {
+	if claimRef, ok := spec["claimRef"].(map[string]interface{}); ok {
+		name, _ := claimRef["name"].(string)
+		namespace, _ := claimRef["namespace"].(string)
+		if name != "" {
+			return parentRef{name: name, namespace: namespace, claimed: true}
+		}
+	}
+
+	p := parentRef{name: xrName}
+	if name, _ := spec["name"].(string); name != "" {
+		p.name = name
+	}
+	if ref, ok := spec["writeConnectionSecretToRef"].(map[string]interface{}); ok {
+		p.namespace, _ = ref["namespace"].(string)
+	}
+	return p
+}
+
+// childName prefixes the name with the parent name, unless it already has it.
+func (p parentRef) childName(name string) string {
+	if name == p.name || strings.HasPrefix(name, p.name+"-") {
+		return name
+	}
+	return fmt.Sprintf("%s-%s", p.name, name)
+}
+
+// setChildIdentity tells the child composition which name and namespace to use.
+// Children of a claim keep getting a claimRef, exactly as before, so they work with
+// old and new composition revisions. The secret of the child composite must differ
+// from "<name>-<suffix>-secret", which belongs to the Helm release.
+func (p parentRef) setChildIdentity(childSpec map[string]interface{}, claimKind, childName, suffix string) {
+	if p.claimed {
+		childSpec["claimRef"] = map[string]interface{}{
+			"apiVersion": "grsf.grpl.io/v1alpha1",
+			"kind":       claimKind,
+			"namespace":  p.namespace,
+			"name":       childName,
+		}
+		return
+	}
+	childSpec["name"] = childName
+	childSpec["writeConnectionSecretToRef"] = map[string]interface{}{
+		"namespace": p.namespace,
+		"name":      fmt.Sprintf("%s-%s-composite-secret", childName, suffix),
+	}
 }
 
 func applyDefaults(childSpec map[string]interface{}, defaults map[string]interface{}) {
