@@ -1,10 +1,13 @@
-# GrappleApplicationSet: mcpConfigs / aiConfigs are set per grapi in grapis[].spec (only where defined).
-# grapis[].spec is passed to the GrappleApi as is; see examples/grapi-mcp-ai.yaml for all fields.
+# CompositeGrappleApplicationSet: mcpConfigs / aiConfigs are set per grapi in grapis[].spec (only where defined).
+# grapis[].spec is passed to the CompositeGrappleApi as is; see examples/grapi-mcp-ai.yaml for all fields.
 apiVersion: grsf.grpl.io/v1alpha1
-kind: GrappleApplicationSet
+kind: CompositeGrappleApplicationSet
 metadata:
   name: dat
 spec:
+  writeConnectionSecretToRef:
+    name: dat-composite-secret
+    namespace: default
   grapis:
   - name: grapi
     spec:

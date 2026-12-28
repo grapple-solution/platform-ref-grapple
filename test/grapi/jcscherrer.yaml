@@ -5,7 +5,8 @@ metadata:
 spec:
   name: jcscherrer
   writeConnectionSecretToRef:
-    namespace: grpl-test
+    name: jcscherrer-grapi-composite-secret
+    namespace: gat-jcs
   clusterdomain: uat.cloud20x.com
   grapiversion: 1.0.0
   buildimagecache: false

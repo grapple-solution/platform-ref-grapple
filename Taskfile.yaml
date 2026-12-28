@@ -583,6 +583,7 @@ tasks:
         spec:
           name: mygrapiid
           writeConnectionSecretToRef:
+            name: mygrapiid-grapi-composite-secret
             namespace: {{.TESTNS}}
         EOF
         
@@ -615,7 +616,7 @@ tasks:
         echo "----"
         echo ""
         echo "Displaying status of test case..."
-        kubectl get grapi
+        kubectl get releases.helm.crossplane.io
         kubectl get all -n {{.TESTNS}}
         
         echo "[OK] Tests completed"

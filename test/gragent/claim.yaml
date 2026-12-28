@@ -5,6 +5,7 @@ metadata:
 spec:
   name: mygragent
   writeConnectionSecretToRef:
+    name: mygragent-composite-secret
     namespace: default
   replicaCount: 1
   image:
