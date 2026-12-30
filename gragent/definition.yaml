@@ -29,6 +29,9 @@ spec:
               type: object
               description: Specification of the desired behavior of the gragent (grapple agent).
               properties:
+                name:
+                  type: string
+                  description: Name of the gragent, used for its Helm release. Defaults to the name of the composite. Ignored when created through a claim.
                 replicaCount:
                   type: integer
                   description: Number of replicas.

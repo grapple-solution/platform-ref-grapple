@@ -1,9 +1,12 @@
 apiVersion: grsf.grpl.io/v1alpha1
-kind: GrappleApi
+kind: CompositeGrappleApi
 metadata:
   name: jcscherrer
 spec:
   name: jcscherrer
+  writeConnectionSecretToRef:
+    name: jcscherrer-grapi-composite-secret
+    namespace: gat-jcs
   clusterdomain: uat.cloud20x.com
   grapiversion: 1.0.0
   buildimagecache: false

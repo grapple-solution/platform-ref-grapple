@@ -1,14 +1,17 @@
-# GrappleApi claim with MCP servers and AI configs (DAT-like values).
+# CompositeGrappleApi with MCP servers and AI configs (DAT-like values).
 # mcpConfigs / aiConfigs are plain YAML; the grapi chart renders them as JSON into MCP_CONFIGS / AI_CONFIGS.
 # 2+ enabled MCP servers -> grapi also serves /mcp/all (all tools, named <server>__<tool>).
-# API keys never go into the claim: the secret "dat-ai-keys" (with key GOOGLE_API_KEY) is mounted via
+# API keys never go into the resource: the secret "dat-ai-keys" (with key GOOGLE_API_KEY) is mounted via
 # extraSecrets, and apiKeyEnv only names the env var.
 apiVersion: grsf.grpl.io/v1alpha1
-kind: GrappleApi
+kind: CompositeGrappleApi
 metadata:
   name: dat
 spec:
   name: dat
+  writeConnectionSecretToRef:
+    name: dat-grapi-composite-secret
+    namespace: default
   extraSecrets:
   - dat-ai-keys
   mcpConfigs:
